@@ -17,6 +17,7 @@ func TestRunDryRun(t *testing.T) {
 	if err := os.WriteFile(path, []byte("  @version \"1.0.0\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+
 	env := map[string]string{"SEMREL_PLUGIN_FILE": path, "SEMREL_NEXT_VERSION": "1.1.0", "SEMREL_DRY_RUN": "true"}
 	var out, errOut bytes.Buffer
 	if code := run(&out, &errOut, func(key string) string { return env[key] }); code != 0 {
@@ -27,6 +28,23 @@ func TestRunDryRun(t *testing.T) {
 	}
 	data, err := os.ReadFile(path)
 	if err != nil || string(data) != "  @version \"1.0.0\"\n" {
+		t.Fatalf("file changed: %q, %v", data, err)
+	}
+}
+
+func TestInvalidDryRunDoesNotWrite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mix.exs")
+	original := "  @version \"1.0.0\"\n"
+	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{"SEMREL_PLUGIN_FILE": path, "SEMREL_VERSION": "1.1.0", "SEMREL_DRY_RUN": "yes"}
+	var out, errOut bytes.Buffer
+	if code := run(&out, &errOut, func(key string) string { return env[key] }); code == 0 {
+		t.Fatal("invalid dry-run value succeeded")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != original {
 		t.Fatalf("file changed: %q, %v", data, err)
 	}
 }
