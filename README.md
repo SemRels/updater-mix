@@ -13,6 +13,14 @@ plugins:
 
 `SEMREL_PLUGIN_FILE` selects the file (default `mix.exs`). The release version comes from `SEMREL_VERSION`, falling back to `SEMREL_NEXT_VERSION`; a leading `v` is removed. `SEMREL_DRY_RUN=true` prints the proposed file content without writing.
 
+## Installation
+
+```sh
+semrel plugin install @semrel/updater-mix
+```
+
+This installs the binary from the registry and records its checksums in `.semrel.lock`. See the [plugin documentation](https://www.semrel.io/plugins/updaters/updater-mix/) for configuration, prerequisites, and dry-run behavior.
+
 ## Development
 
 ```sh
