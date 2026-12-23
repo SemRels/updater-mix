@@ -10,23 +10,35 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/SemRels/semrel-api/sdk"
 	"github.com/SemRels/updater-mix/internal/plugin"
 )
 
+const (
+	pluginName          = "updater-mix"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
+
 func main() {
-	os.Exit(run(os.Stdout, os.Stderr, os.Getenv))
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Updater:        newUpdaterServer(os.Stderr),
+	})
 }
 
 func run(stdout, stderr io.Writer, getenv func(string) string) int {
-	_, _ = fmt.Fprintln(stderr, "plugin_schema_version=1")
+	_, _ = fmt.Fprintf(stderr, "plugin_schema_version=%d\n", pluginSchemaVersion)
 	version := getenv("SEMREL_VERSION")
 	if version == "" {
 		version = getenv("SEMREL_NEXT_VERSION")
 	}
-	path := getenv("SEMREL_PLUGIN_FILE")
-	if path == "" {
-		path = "mix.exs"
-	}
+	path := targetFile(getenv)
 	dryRun := false
 	if value := getenv("SEMREL_DRY_RUN"); value != "" {
 		var err error
@@ -48,4 +60,18 @@ func run(stdout, stderr io.Writer, getenv func(string) string) int {
 		_, _ = fmt.Fprintf(stdout, "updater-mix: updated %s\n", path)
 	}
 	return 0
+}
+
+func targetFile(getenv func(string) string) string {
+	if path := getenv("SEMREL_PLUGIN_FILE"); path != "" {
+		return path
+	}
+	return "mix.exs"
+}
+
+// isDryRun reports whether SEMREL_DRY_RUN is set to a true value; run
+// rejects invalid values before any file is written.
+func isDryRun(getenv func(string) string) bool {
+	dryRun, _ := strconv.ParseBool(getenv("SEMREL_DRY_RUN"))
+	return dryRun
 }
